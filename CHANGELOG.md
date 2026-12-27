@@ -1,3 +1,8 @@
+# Unreleased (Phase III, Part 1)
+- Added /api/chat with Groq provider, validation, bounded context, local limits and mocked tests.
+- Added .env.example.
+- Review fixes: one terminal outcome per stream, empty/truncated/malformed handling, request and token quotas, concurrency, origin and body-size checks, safe duplicate cleanup.
+
 # 0.2.1
 - New Research resets unsaved roadmap progress.
 - Drafts and attachment names are kept per conversation (in memory; cleared on reload).

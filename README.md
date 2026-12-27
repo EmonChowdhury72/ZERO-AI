@@ -57,3 +57,6 @@ The project is investigating customer needs, competing products, technical feasi
 ## Repository access
 
 This repository is intended for authorized project contributors. A public release and licensing model have not yet been established.
+
+## Phase III (in progress)
+Part 1 adds a server-side AI endpoint, not yet connected to the interface. See docs/PHASE-3.md.
