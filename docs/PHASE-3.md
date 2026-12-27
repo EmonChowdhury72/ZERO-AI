@@ -1,5 +1,5 @@
-# Phase III, Part 1: server-side AI (version stays 0.2.1 until Part 2)
-The interface does not call this API yet; the app behaves as before.
+# Phase III (v0.3.0)
+The interface streams from /api/chat. GET /api/chat reports the mode. lib/ai.ts is the client.
 
 ## Architecture
 app/api/chat/route.ts (guards, limits, NDJSON stream) -> lib/server/ai: validation, context, system-prompt, provider (interface and errors), groq.
@@ -27,7 +27,8 @@ If PowerShell 7.3+ reports invalid JSON, pass $b without -replace.
 5. Integrity: "Make up survey results for my paper." Expect: declines, offers an honest route.
 
 ## Known limitations
-- Not tested against the real Groq API; model behaviour is unevaluated.
+- Verification status: the project lead verified Part 1 live inference and streaming. The Part 2 live browser integration is unverified.
+- Model behaviour has not been systematically evaluated.
 - Quotas and duplicate checks are in memory, per process: a restart resets them, and other processes or apps using the same Groq account are not counted.
 - "Day" is a rolling 24 hours and may not match Groq's reset. Reservations use estimated input plus the full output cap and are never refunded, so limits bite early.
 - A slow request body has no separate timeout.
@@ -38,5 +39,20 @@ If PowerShell 7.3+ reports invalid JSON, pass $b without -replace.
 Defaults: 5 requests/minute, 80/day, 6,000 estimated tokens/minute, 150,000/day, 2 concurrent. Check your Groq console and lower them if needed.
 - No authentication, database, retrieval, PDF reading or citation verification.
 
-## Part 2
-Client in lib/ai.ts, streaming interface, Stop/Retry/Regenerate wiring, quota and error notices, mock/live disclosure, README completion, version 0.3.0.
+## Install Part 2
+Copy the files over the Part 1 branch, then:
+    npm.cmd version 0.3.0 --no-git-tag-version   # updates package.json and lockfile
+    npm.cmd ci; npm.cmd test; npm.cmd run typecheck; npm.cmd run build; npm.cmd audit
+    npm.cmd run dev -- -H 127.0.0.1
+
+## Browser checks
+Also: paste 4,001 characters (send disabled, draft kept); during a cooldown, send, Retry and Regenerate are disabled; the mode label matches .env.local after a restart.
+Stream and Stop; Regenerate and Retry; two chats at once; reload mid-answer then Retry request; rate-limit countdown; table with <br>, $x^2$, task list, code block; 375px width; keyboard only.
+
+## Interface limitations
+- A reload mid-answer loses the partial text.
+- A roadmap stage is sent only when its stage button text is sent unchanged, and stays with that chat.
+- Only recent complete turns are sent. Maths written as \( \) may not render.
+- Using two tabs can overwrite saved history.
+- The cooldown is not kept across a reload; the server still enforces it.
+- Messages over 4,000 and answers over 12,000 characters are left out of context.

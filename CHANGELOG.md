@@ -1,3 +1,8 @@
+# 0.3.0
+- Review fixes: 4,000-character validation with counter, persistent truncated status, strict stream event checks, cooldown-disabled controls, mode kept in step with the server.
+- The interface uses /api/chat: streaming, Stop, Retry, Regenerate, partial and truncated notices, cooldowns, mode label and disclosure.
+- Attachment names are no longer added to messages. <br> renders as a line break; raw HTML stays disabled.
+
 # Unreleased (Phase III, Part 1)
 - Added /api/chat with Groq provider, validation, bounded context, local limits and mocked tests.
 - Added .env.example.

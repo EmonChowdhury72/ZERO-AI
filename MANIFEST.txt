@@ -1,0 +1,17 @@
+# Changed files (v0.3.0, apply over Part 1)
+app/page.tsx
+app/api/chat/route.ts
+app/globals.css
+components/Message.tsx
+components/Composer.tsx
+lib/ai.ts
+lib/mock.ts
+lib/data.ts
+lib/remark-br.ts
+lib/server/ai/system-prompt.ts
+tests/chat.test.mjs
+README.md
+CHANGELOG.md
+VERIFICATION.md
+docs/PHASE-3.md
+MANIFEST.txt

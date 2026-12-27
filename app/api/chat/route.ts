@@ -37,6 +37,11 @@ async function readLimited(request: Request, max = 100_000) {
   return text + decoder.decode();
 }
 
+export function GET(request: Request) {
+  try { guard(request); } catch (e) { return fail(safe(e, false)); }
+  return Response.json({ mode: process.env.AI_MODE || "mock" }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request): Promise<Response> {
   let release = () => {};
   try {
