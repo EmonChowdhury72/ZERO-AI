@@ -1,0 +1,11 @@
+# 0.2.1
+- New Research resets unsaved roadmap progress.
+- Drafts and attachment names are kept per conversation (in memory; cleared on reload).
+- Requests interrupted by a reload show a Retry request button.
+- Added three regression tests.
+
+# 0.2.0 (unverified build)
+- Fixed: mobile menu button showing on desktop; drawer focus; shared roadmap progress; uncancellable replies; starters overwriting drafts.
+- Added: auto-growing composer, simulated Stop, local persistence, Projects, Library, Settings, Profile, code block styling, data tests.
+- Security: Next-scoped PostCSS override. KaTeX advisory GHSA-238p-pmpm-9mq7 deferred (fix needs 0.18.2, outside ^0.16).
+- Not done: lockfile (generate locally), component and browser tests.

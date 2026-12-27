@@ -30,3 +30,7 @@ A sample mean is written as
 $$\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$$
 
 Which topic are you curious about?`;
+
+export const questions = ["What makes a study systematic?", "Is my problem specific enough to study?", "How do I plan a literature search?",
+  "What evidence would show this is a real gap?", "Is my research question answerable?", "Which design fits my question?",
+  "How will I collect and analyse data ethically?", "How should I structure my manuscript?", "How do I check that a journal is trustworthy?"];
