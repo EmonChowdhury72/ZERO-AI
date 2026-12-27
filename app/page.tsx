@@ -6,9 +6,9 @@ import Composer from "@/components/Composer";
 import Message from "@/components/Message";
 import Roadmap from "@/components/Roadmap";
 import Panel from "@/components/Panel";
-import { Msg, starters } from "@/lib/mock";
+import { Msg, stages, starters } from "@/lib/mock";
 import { useStore } from "@/lib/store";
-import { ask } from "@/lib/ai";
+import { Mode, ask, canSubmit, disclosure, settle, toMode } from "@/lib/ai";
 import { Drafts, blank, draftKey, dropDraft, editDraft, isInterrupted, newSession } from "@/lib/data";
 
 export default function Page() {
@@ -20,7 +20,10 @@ export default function Page() {
   const { data, setData, warning } = useStore();
   const [id, setId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<Drafts>({});
-  const [busy, setBusy] = useState<number[]>([]);
+  const [live, setLive] = useState<Record<number, string>>({});
+  const [cooldown, setCooldown] = useState(0);
+  const [mode, setMode] = useState<Mode>("unknown");
+  const scroller = useRef<HTMLDivElement>(null);
   const [newDone, setNewDone] = useState<number[]>([]);
   const pending = useRef(new Map<number, AbortController>());
   const side = useRef<HTMLDivElement>(null);
@@ -31,7 +34,8 @@ export default function Page() {
   const chat = data.chats.find(c => c.id === id);
   const messages = chat?.messages ?? [];
   const done = chat ? chat.done : newDone;
-  const loading = id !== null && busy.includes(id);
+  const loading = id !== null && live[id] !== undefined;
+  const shown = loading && messages.at(-1)?.role === "assistant" ? messages.slice(0, -1) : messages;
   const { text: draft, file } = drafts[draftKey(id)] ?? blank;
   const setDraft = (text: string) => setDrafts(d => editDraft(d, id, { text }));
   const setFile = (name: string) => setDrafts(d => editDraft(d, id, { file: name }));
@@ -44,7 +48,18 @@ export default function Page() {
     sync(); q.addEventListener("change", sync); window.addEventListener("keydown", esc);
     return () => { q.removeEventListener("change", sync); window.removeEventListener("keydown", esc); };
   }, []);
-  useEffect(() => { end.current?.scrollIntoView(); }, [messages.length, loading]);
+  useEffect(() => { end.current?.scrollIntoView(); }, [id, messages.length, loading]);
+  useEffect(() => {
+    const box = scroller.current;
+    if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 150) end.current?.scrollIntoView();
+  }, [live]);
+  const refreshMode = () => { fetch("/api/chat", { cache: "no-store" }).then(r => r.json()).then(r => setMode(toMode(r.mode))).catch(() => setMode("unknown")); };
+  useEffect(() => { refreshMode(); window.addEventListener("focus", refreshMode); return () => window.removeEventListener("focus", refreshMode); }, []);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
   useEffect(() => {
     if (drawer) side.current?.querySelector("button")?.focus();
     else if (wasOpen.current) menu.current?.focus();
@@ -52,21 +67,29 @@ export default function Page() {
   }, [drawer]);
 
   const put = (cid: number, list: Msg[]) => setData(d => ({ ...d, chats: d.chats.map(c => (c.id === cid ? { ...c, messages: list } : c)) }));
-  const respond = async (cid: number, history: Msg[], retry = false) => {
+  const respond = async (cid: number, history: Msg[], previous?: Msg, stage?: number) => {
+    if (pending.current.has(cid) || cooldown) return;
     const control = new AbortController();
     pending.current.set(cid, control);
-    put(cid, history); setBusy(b => [...b, cid]);
-    let answer: Msg;
-    try { answer = { role: "assistant", text: await ask(history, control.signal, retry) }; }
-    catch { answer = { role: "assistant", error: true, text: control.signal.aborted ? "Stopped. No response was generated." : "The demo request failed, as requested. Select Try again." }; }
-    put(cid, [...history, answer]); pending.current.delete(cid); setBusy(b => b.filter(x => x !== cid));
+    if (!previous) put(cid, history);
+    setLive(l => ({ ...l, [cid]: "" }));
+    const result = await ask(history, { signal: control.signal, stage, onText: t => setLive(l => ({ ...l, [cid]: t })), onMode: m => (m === "unknown" ? refreshMode() : setMode(m)) });
+    const wait = result.retryAfter;
+    if (wait) setCooldown(c => Math.max(c, wait));
+    if (result.error) refreshMode();
+    put(cid, settle(history, result, previous)); pending.current.delete(cid);
+    setLive(l => { const next = { ...l }; delete next[cid]; return next; });
   };
   const send = () => {
-    const text = draft.trim() + (file ? `\n\nAttached (not read): ${file}` : "");
+    const text = draft.trim();
     const cid = id ?? Date.now();
-    if (!chat) { setData(d => ({ ...d, chats: [{ id: cid, title: draft.trim().slice(0, 80), messages: [], done: newDone }, ...d.chats] })); setId(cid); setNewDone([]); }
+    if (!canSubmit(draft, pending.current.has(cid), cooldown)) return;
+    const found = stages.findIndex(([name]) => text.toLowerCase() === `help me with ${name.toLowerCase()}`);
+    const stage = found >= 0 ? found : chat?.stage;
+    if (!chat) { setData(d => ({ ...d, chats: [{ id: cid, title: text.slice(0, 80), messages: [], done: newDone, stage }, ...d.chats] })); setId(cid); setNewDone([]); }
+    else setData(d => ({ ...d, chats: d.chats.map(c => (c.id === cid ? { ...c, stage } : c)) }));
     setDrafts(d => dropDraft(d, id));
-    respond(cid, [...messages.filter(m => !m.error), { role: "user", text }]);
+    respond(cid, [...messages, { role: "user", text }], undefined, stage);
   };
   const toggle = (i: number) => {
     const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i];
@@ -75,8 +98,9 @@ export default function Page() {
   const remove = (cid: number) => { pending.current.get(cid)?.abort(); setData(d => ({ ...d, chats: d.chats.filter(c => c.id !== cid) })); setDrafts(d => dropDraft(d, cid)); if (cid === id) setId(null); };
   const fill = (s: string) => { setView("Research Assistant"); setDraft(draft.trim() ? `${draft}\n${s}` : s); setTimeout(() => input.current?.focus()); if (window.innerWidth < 1024) setRoadmap(false); };
   const go = (v: string) => { setView(v); setDrawer(false); };
-  const composer = <Composer inputRef={input} value={draft} file={file} busy={loading} enterSends={data.enterSends} onStop={() => id !== null && pending.current.get(id)?.abort()} onChange={setDraft} onFile={setFile} onSubmit={send}
-    placeholder={messages.length ? "Ask a follow-up" : "What would you like to research?"} />;
+  const composer = <><Composer inputRef={input} value={draft} file={file} busy={loading} enterSends={data.enterSends} cooldown={cooldown} onStop={() => id !== null && pending.current.get(id)?.abort()} onChange={setDraft} onFile={setFile} onSubmit={send}
+    placeholder={messages.length ? "Ask a follow-up" : "What would you like to research?"} />
+    <p className="mt-2 text-xs text-muted">{disclosure(mode)}</p></>;
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -89,7 +113,7 @@ export default function Page() {
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-2 border-b border-line p-2">
             <button ref={menu} className="btn md:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={18} /></button>
-            <span className="text-sm text-muted">{warning || "Alpha: demo responses, saved only in this browser"}</span>
+            <span className="text-sm text-muted">{warning || (cooldown ? `Limit reached. Try again in ${cooldown}s` : `Alpha · ${mode === "live" ? "Live AI" : mode === "mock" ? "Mock mode" : "AI status unknown"} · saved in this browser`)}</span>
             <button className="btn ml-auto" aria-expanded={roadmap} onClick={() => setRoadmap(!roadmap)}><MapIcon size={18} />Roadmap</button>
           </header>
           {view === "Research Assistant" && !messages.length ? (
@@ -101,14 +125,16 @@ export default function Page() {
             </div></div>
           ) : view === "Research Assistant" ? (
             <>
-              <div className="flex-1 overflow-y-auto px-4" aria-live="polite"><div className="mx-auto max-w-2xl space-y-8 py-8">
+              <div ref={scroller} className="flex-1 overflow-y-auto px-4"><div className="mx-auto max-w-2xl space-y-8 py-8">
                 <h1 className="sr-only">Conversation</h1>
-                {messages.map((m, i) => <Message key={`${id}-${i}-${m.text.length}`} m={m}
-                  onRetry={i === messages.length - 1 && !loading && id !== null ? () => respond(id, messages.slice(0, -1), true) : undefined} />)}
-                {loading && <p role="status" className="font-serif text-muted">Preparing a demo response…</p>}
+                {shown.map((m, i) => <Message key={`${id}-${i}-${m.text.length}`} m={m} disabled={cooldown > 0}
+                  onRetry={i === messages.length - 1 && !loading && id !== null ? () => respond(id, messages.slice(0, -1), m, chat?.stage) : undefined} />)}
+                {loading && id !== null && <>
+                  {live[id] && <Message streaming m={{ role: "assistant", text: live[id] }} />}
+                  <p role="status" className="font-serif text-muted">Generating response…</p></>}
                 {id !== null && isInterrupted(messages, loading) && <div role="alert" className="font-serif">
                   <p>This request was interrupted before a response was saved.</p>
-                  <button className="btn border border-line" onClick={() => respond(id, messages.filter(m => !m.error))}>Retry request</button>
+                  <button className="btn border border-line" disabled={cooldown > 0} onClick={() => respond(id, messages, undefined, chat?.stage)}>Retry request</button>
                 </div>}
                 <div ref={end} />
               </div></div>

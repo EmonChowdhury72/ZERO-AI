@@ -1,13 +1,13 @@
 {
   "name": "zero-ai",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/data.test.mjs"
+    "test": "node --experimental-strip-types --import ./tests/register.mjs --test tests/data.test.mjs tests/chat.test.mjs"
   },
   "dependencies": {
     "katex": "0.18.10",

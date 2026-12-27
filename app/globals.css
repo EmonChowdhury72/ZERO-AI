@@ -13,4 +13,6 @@ button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 .prose table{display:block;overflow-x:auto;border-collapse:collapse}
 .prose th,.prose td{border:1px solid var(--color-line);padding:.4rem .8rem;text-align:left}
 .katex-display{overflow-x:auto;overflow-y:hidden}
+.prose h1,.prose h2,.prose h4{font-family:var(--font-display);font-weight:700}.prose h1{font-size:1.35rem}.prose h2{font-size:1.2rem}
+.prose .contains-task-list{list-style:none;padding-left:.2rem}.prose code{font-size:.9em}
 .prose pre{overflow-x:auto;background:var(--color-shade);padding:.8rem;font-size:.85rem}

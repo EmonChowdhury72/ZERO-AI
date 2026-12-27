@@ -1,5 +1,5 @@
 import type { Msg } from "./mock";
-export type Chat = { id: number; title: string; messages: Msg[]; done: number[]; projectId?: number };
+export type Chat = { id: number; title: string; messages: Msg[]; done: number[]; stage?: number; projectId?: number };
 export type Item = { id: number; title: string };
 export type Data = { chats: Chat[]; projects: Item[]; library: Item[]; name: string; enterSends: boolean };
 export const empty: Data = { chats: [], projects: [], library: [], name: "", enterSends: true };
