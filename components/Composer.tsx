@@ -1,0 +1,22 @@
+import { useRef } from "react";
+import { ArrowUp, Paperclip, X } from "lucide-react";
+type P = { value: string; file: string; busy: boolean; placeholder: string; onChange(v: string): void; onFile(n: string): void; onSubmit(): void; inputRef: React.Ref<HTMLTextAreaElement> };
+export default function Composer(p: P) {
+  const picker = useRef<HTMLInputElement>(null);
+  const blocked = p.busy || !p.value.trim();
+  return (
+    <form className="w-full rounded-md border border-muted bg-white p-2" onSubmit={e => { e.preventDefault(); if (!blocked) p.onSubmit(); }}>
+      <textarea ref={p.inputRef} rows={2} value={p.value} aria-label="Research message" placeholder={p.placeholder}
+        className="w-full resize-none bg-transparent p-2 font-serif text-lg" onChange={e => p.onChange(e.target.value)}
+        onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center">
+          <input ref={picker} type="file" hidden onChange={e => { p.onFile(e.target.files?.[0]?.name ?? ""); e.target.value = ""; }} />
+          <button type="button" className="btn" aria-label="Attach document" onClick={() => picker.current?.click()}><Paperclip size={18} /></button>
+          {p.file && <button type="button" className="btn min-w-0" aria-label={`Remove ${p.file}`} onClick={() => p.onFile("")}><span className="truncate">{p.file} (not uploaded)</span><X size={14} /></button>}
+        </div>
+        <button className="rounded bg-ink p-2 text-paper" aria-label="Submit" disabled={blocked}><ArrowUp size={18} /></button>
+      </div>
+    </form>
+  );
+}

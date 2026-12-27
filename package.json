@@ -1,0 +1,4 @@
+{"name":"zero-ai","version":"0.1.0","private":true,
+"scripts":{"dev":"next dev","build":"next build","start":"next start","typecheck":"tsc --noEmit"},
+"dependencies":{"next":"^15","react":"^19","react-dom":"^19","lucide-react":"^0.460.0","react-markdown":"^9","remark-gfm":"^4","remark-math":"^6","rehype-katex":"^7","katex":"^0.16"},
+"devDependencies":{"typescript":"^5","@types/react":"^19","@types/react-dom":"^19","@types/node":"^22","tailwindcss":"^4","@tailwindcss/postcss":"^4"}}
