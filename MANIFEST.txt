@@ -1,21 +1,22 @@
-# Changed and new files (v0.3.1, apply over v0.3.0)
+# Complete v0.3.2 revised patch (apply over v0.3.1 revised or v0.3.2)
 app/page.tsx
 app/api/chat/route.ts
-app/api/literature/route.ts
+components/EvidencePicker.tsx
+components/Message.tsx
 components/Literature.tsx
-components/PaperCard.tsx
-components/Panel.tsx
-components/Sidebar.tsx
-lib/data.ts
-lib/literature.ts
-lib/server/guard.ts
+lib/evidence.ts
+lib/ai.ts
+lib/mock.ts
+lib/server/literature/evidence.ts
 lib/server/literature/providers.ts
+lib/server/ai/validation.ts
+lib/server/ai/system-prompt.ts
+lib/server/ai/quota.ts
 tests/chat.test.mjs
-tests/literature.test.mjs
-.env.example
+tests/evidence.test.mjs
 README.md
 CHANGELOG.md
 VERIFICATION.md
-docs/LITERATURE.md
 docs/PHASE-3.md
+docs/EVIDENCE.md
 MANIFEST.txt

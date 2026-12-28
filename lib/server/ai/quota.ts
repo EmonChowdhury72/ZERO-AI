@@ -10,7 +10,7 @@ const deny = (message: string, ms: number) => new AIError("rate_limit", 429, mes
 export const maxConcurrent = () => limit("AI_MAX_CONCURRENT", 2, 5);
 export function reset() { used = []; blockedUntil = 0; }
 export function block(seconds: number) { blockedUntil = Math.max(blockedUntil, Date.now() + seconds * 1000); }
-export function reserve(tokens: number, now = Date.now()) {
+export function reserve(tokens: number, now = Date.now(), peek = false) {
   if (now < blockedUntil) throw deny("The AI provider asked us to wait.", blockedUntil - now);
   used = used.filter(u => now - u.at < 86_400_000);
   const windows = [
@@ -27,5 +27,5 @@ export function reserve(tokens: number, now = Date.now()) {
     }
     if (wait) throw deny(`Local ${w.name} limit reached. Please wait.`, wait);
   }
-  used.push({ at: now, tokens });
+  if (!peek) used.push({ at: now, tokens });
 }

@@ -194,3 +194,4 @@ test("mode and disclosure follow the server response", async () => {
 });
 
 await import("./literature.test.mjs");
+await import("./evidence.test.mjs");

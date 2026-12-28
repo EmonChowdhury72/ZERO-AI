@@ -5,6 +5,8 @@ import Sidebar from "@/components/Sidebar";
 import Composer from "@/components/Composer";
 import Message from "@/components/Message";
 import Roadmap from "@/components/Roadmap";
+import EvidencePicker, { Pick } from "@/components/EvidencePicker";
+import { MAX_SOURCES, sourceRef } from "@/lib/evidence";
 import Literature from "@/components/Literature";
 import Panel from "@/components/Panel";
 import { Msg, stages, starters } from "@/lib/mock";
@@ -21,6 +23,7 @@ export default function Page() {
   const [view, setView] = useState("Research Assistant");
   const { data, setData, warning } = useStore();
   const [id, setId] = useState<number | null>(null);
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [drafts, setDrafts] = useState<Drafts>({});
   const [live, setLive] = useState<Record<number, string>>({});
   const [cooldown, setCooldown] = useState(0);
@@ -39,9 +42,12 @@ export default function Page() {
   const loading = id !== null && live[id] !== undefined;
   const shown = loading && messages.at(-1)?.role === "assistant" ? messages.slice(0, -1) : messages;
   const { text: draft, file } = drafts[draftKey(id)] ?? blank;
+  const lastRefs = [...messages].reverse().find(m => m.role === "user")?.refs;
+  const pick: Pick = picks[draftKey(id)] ?? { on: Boolean(lastRefs), refs: lastRefs ?? [] };
+  const setPick = (v: Pick) => setPicks(all => ({ ...all, [draftKey(id)]: v }));
   const setDraft = (text: string) => setDrafts(d => editDraft(d, id, { text }));
   const setFile = (name: string) => setDrafts(d => editDraft(d, id, { file: name }));
-  const startNew = () => { const next = newSession(drafts); setId(next.id); setNewDone(next.done); setDrafts(next.drafts); go("Research Assistant"); };
+  const startNew = () => { setPicks(({ new: _, ...rest }) => rest); const next = newSession(drafts); setId(next.id); setNewDone(next.done); setDrafts(next.drafts); go("Research Assistant"); };
 
   useEffect(() => {
     const q = window.matchMedia("(max-width: 767px)");
@@ -85,13 +91,14 @@ export default function Page() {
   const send = () => {
     const text = draft.trim();
     const cid = id ?? Date.now();
-    if (!canSubmit(draft, pending.current.has(cid), cooldown)) return;
+    if (!canSubmit(draft, pending.current.has(cid), cooldown) || (pick.on && !pick.refs.length)) return;
+    setPicks(({ new: _, ...rest }) => ({ ...rest, [cid]: pick }));
     const found = stages.findIndex(([name]) => text.toLowerCase() === `help me with ${name.toLowerCase()}`);
     const stage = found >= 0 ? found : chat?.stage;
     if (!chat) { setData(d => ({ ...d, chats: [{ id: cid, title: text.slice(0, 80), messages: [], done: newDone, stage }, ...d.chats] })); setId(cid); setNewDone([]); }
     else setData(d => ({ ...d, chats: d.chats.map(c => (c.id === cid ? { ...c, stage } : c)) }));
     setDrafts(d => dropDraft(d, id));
-    respond(cid, [...messages, { role: "user", text }], undefined, stage);
+    respond(cid, [...messages, { role: "user", text, refs: pick.on ? pick.refs : undefined }], undefined, stage);
   };
   const toggle = (i: number) => {
     const next = done.includes(i) ? done.filter(x => x !== i) : [...done, i];
@@ -100,7 +107,8 @@ export default function Page() {
   const remove = (cid: number) => { pending.current.get(cid)?.abort(); setData(d => ({ ...d, chats: d.chats.filter(c => c.id !== cid) })); setDrafts(d => dropDraft(d, cid)); if (cid === id) setId(null); };
   const fill = (s: string) => { setView("Research Assistant"); setDraft(draft.trim() ? `${draft}\n${s}` : s); setTimeout(() => input.current?.focus()); if (window.innerWidth < 1024) setRoadmap(false); };
   const go = (v: string) => { setView(v); setDrawer(false); };
-  const composer = <><Composer inputRef={input} value={draft} file={file} busy={loading} enterSends={data.enterSends} cooldown={cooldown} onStop={() => id !== null && pending.current.get(id)?.abort()} onChange={setDraft} onFile={setFile} onSubmit={send}
+  const composer = <><EvidencePicker library={data.library} value={pick} onChange={setPick} />
+    {pick.on && !pick.refs.length && <p role="status" className="text-sm">Select a source to send in Evidence Mode.</p>}<Composer inputRef={input} value={draft} file={file} busy={loading} enterSends={data.enterSends} cooldown={cooldown} onStop={() => id !== null && pending.current.get(id)?.abort()} onChange={setDraft} onFile={setFile} onSubmit={send}
     placeholder={messages.length ? "Ask a follow-up" : "What would you like to research?"} />
     <p className="mt-2 text-xs text-muted">{disclosure(mode)}</p></>;
 
@@ -132,7 +140,7 @@ export default function Page() {
                 {shown.map((m, i) => <Message key={`${id}-${i}-${m.text.length}`} m={m} disabled={cooldown > 0}
                   onRetry={i === messages.length - 1 && !loading && id !== null ? () => respond(id, messages.slice(0, -1), m, chat?.stage) : undefined} />)}
                 {loading && id !== null && <>
-                  {live[id] && <Message streaming m={{ role: "assistant", text: live[id] }} />}
+                  {live[id] && <Message streaming m={{ role: "assistant", text: live[id], sources: lastRefs ? [] : undefined }} />}
                   <p role="status" className="font-serif text-muted">Generating response…</p></>}
                 {id !== null && isInterrupted(messages, loading) && <div role="alert" className="font-serif">
                   <p>This request was interrupted before a response was saved.</p>
@@ -145,7 +153,7 @@ export default function Page() {
           ) : (
             <section className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto p-6">
               <h1 className="mb-4 font-display text-2xl">{view}</h1>
-              {view === "Literature Search" ? <Literature saved={data.library.map(x => (x.paper ? paperKey(x.paper) : null))} onSave={p => setData(d => savePaper(d, p))} /> : <Panel view={view} data={data} setData={setData} onDelete={remove} onOpen={c => { setId(c); go("Research Assistant"); }} />}
+              {view === "Literature Search" ? <Literature onUse={p => { const ref = sourceRef(p)!; if (pick.refs.length >= MAX_SOURCES && !pick.refs.includes(ref)) { window.alert(`Already ${MAX_SOURCES} sources selected. Remove one first.`); return; } setData(d => savePaper(d, p)); setPick({ on: true, refs: [...new Set([...pick.refs, ref])] }); go("Research Assistant"); }} saved={data.library.map(x => (x.paper ? paperKey(x.paper) : null))} onSave={p => setData(d => savePaper(d, p))} /> : <Panel view={view} data={data} setData={setData} onDelete={remove} onOpen={c => { setId(c); go("Research Assistant"); }} />}
             </section>
           )}
         </main>

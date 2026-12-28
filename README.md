@@ -63,3 +63,6 @@ The workspace streams answers from the server-side AI endpoint; mock mode is the
 
 ## Literature search (v0.3.1)
 Search scholarly metadata, look up DOIs, save records and export BibTeX or RIS. Metadata only: no paper is read. See docs/LITERATURE.md.
+
+## Evidence Mode (v0.3.2)
+Answers grounded in up to three selected records. Abstracts only, never full text. See docs/EVIDENCE.md.

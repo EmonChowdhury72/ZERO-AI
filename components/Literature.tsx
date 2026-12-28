@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { latest, normalizeDoi, paperKey, type Paper } from "@/lib/literature";
+import { sourceRef } from "@/lib/evidence";
 import PaperCard from "./PaperCard";
 const field = "rounded border border-muted bg-white p-2";
-export default function Literature({ saved, onSave }: { saved: (string | null)[]; onSave(p: Paper): void }) {
+export default function Literature({ saved, onSave, onUse }: { saved: (string | null)[]; onSave(p: Paper): void; onUse(p: Paper): void }) {
   const [records, setRecords] = useState<Paper[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,8 @@ export default function Literature({ saved, onSave }: { saved: (string | null)[]
     <p className="text-xs text-muted">Your search text is sent to Crossref or OpenAlex. Do not enter confidential material. Records are metadata only; ZERO AI has not read these works.</p>
     <p role="status" className="my-3 font-serif">{status}</p>
     <ul>{records.map((p, i) => <li key={i} className="border-t border-line py-3"><PaperCard p={p} />
-      <button className="btn border border-line" disabled={saved.includes(paperKey(p)) && paperKey(p) !== null} onClick={() => onSave(p)}>{paperKey(p) && saved.includes(paperKey(p)) ? "Saved" : "Save to Library"}</button></li>)}</ul>
+      <button className="btn border border-line" disabled={saved.includes(paperKey(p)) && paperKey(p) !== null} onClick={() => onSave(p)}>{paperKey(p) && saved.includes(paperKey(p)) ? "Saved" : "Save to Library"}</button>
+      {sourceRef(p) && <button className="btn" onClick={() => onUse(p)}>Use as evidence</button>}</li>)}</ul>
     {params?.has("q") && !busy && <div className="flex items-center gap-2">
       {[-1, 1].map(step => <button key={step} className="btn" disabled={step < 0 ? page <= 1 : page >= 5 || !records.length}
         onClick={() => { const p = new URLSearchParams(params); p.set("page", String(page + step)); run(p); }}>{step < 0 ? "Previous" : "Next"}</button>)}

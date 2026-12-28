@@ -1,3 +1,9 @@
+# 0.3.2 (revised)
+- Contiguous-only abstracts, exact work ID matching, evidence context isolation, strict source snapshots, retracted records excluded, duplicate and quota checks before retrieval.
+
+# 0.3.2
+- Evidence Mode: up to three records, server-retrieved abstracts, source identifiers with citation checks, saved source snapshots.
+
 # 0.3.1 (revised)
 - Field-level metadata merging, related-version and malformed DOI outcomes, stable BibTeX keys, daily OpenAlex limit, Crossref queue, stale-result handling.
 

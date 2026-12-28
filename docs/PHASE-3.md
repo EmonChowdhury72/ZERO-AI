@@ -59,3 +59,6 @@ Stream and Stop; Regenerate and Retry; two chats at once; reload mid-answer then
 
 ## v0.3.1: literature discovery
 See docs/LITERATURE.md for setup, behaviour, limitations and browser checks.
+
+## Evidence Mode (v0.3.2)
+Answers grounded in up to three selected records. Abstracts only, never full text. See docs/EVIDENCE.md.

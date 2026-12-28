@@ -3,7 +3,9 @@ import { estimate, fit } from "../../../lib/server/ai/context";
 import { groq } from "../../../lib/server/ai/groq";
 import { AIError, type Chunk } from "../../../lib/server/ai/provider";
 import { block, maxConcurrent, reserve } from "../../../lib/server/ai/quota";
-import { systemPrompt } from "../../../lib/server/ai/system-prompt";
+import { evidenceRules, systemPrompt } from "../../../lib/server/ai/system-prompt";
+import { citable } from "../../../lib/evidence";
+import { evidenceBlock, retrieve } from "../../../lib/server/literature/evidence";
 import { guard } from "../../../lib/server/guard";
 import { validate } from "../../../lib/server/ai/validation";
 
@@ -44,25 +46,49 @@ export async function POST(request: Request): Promise<Response> {
     const raw = await readLimited(request);
     let body: unknown;
     try { body = JSON.parse(raw); } catch { throw new AIError("invalid_request", 400, "Invalid JSON."); }
-    const { messages, stage } = validate(body);
+    const valid = validate(body), { stage, sources } = valid;
+    // Earlier AI answers never enter an evidence request.
+    const messages = sources ? valid.messages.filter(m => m.role === "user") : valid.messages;
     const mode = process.env.AI_MODE || "mock";
+    if (mode === "mock" && sources) throw new AIError("config", 400, "Evidence Mode needs live AI. Turn it off to use mock mode.");
     if (mode === "mock") return ndjson(mode, async send => { send({ type: "delta", text: reply }); send({ type: "done", finish: "stop" }); });
 
     const apiKey = process.env.GROQ_API_KEY, model = process.env.AI_MODEL || "openai/gpt-oss-120b";
     if (mode !== "live" || (process.env.AI_PROVIDER || "groq") !== "groq" || !["openai/gpt-oss-120b", "openai/gpt-oss-20b"].includes(model) || !apiKey)
       throw new AIError("config", 500, "Live AI is not configured correctly on the server.");
-    const context = fit(systemPrompt(stage), messages, num("AI_MAX_INPUT_TOKENS", 3500, 6000));
-
+    const maxOutputTokens = num("AI_MAX_OUTPUT_TOKENS", 1500, 3000), budget = num("AI_MAX_INPUT_TOKENS", 3500, 6000);
+    const system = systemPrompt(stage) + (sources ? evidenceRules : "");
+    const tokens = (list: { content: string }[]) => list.reduce((sum, m) => sum + estimate(m.content), 0) + maxOutputTokens;
     request.signal.throwIfAborted();
-    const key = JSON.stringify([stage, messages.map(m => [m.role, m.content])]);
+    const key = JSON.stringify([stage, sources, messages.map(m => [m.role, m.content])]);
     if (active.has(key)) throw new AIError("duplicate", 409, "This request is already being answered.");
     if (active.size >= maxConcurrent()) throw new AIError("busy", 429, "Another response is still being generated.", 5);
-    const maxOutputTokens = num("AI_MAX_OUTPUT_TOKENS", 1500, 3000);
-    reserve(context.reduce((sum, m) => sum + estimate(m.content), 0) + maxOutputTokens);
+    // Fail on an over-long question or a full quota before any literature request.
+    const first = fit(system, messages, budget);
+    reserve(tokens(first), Date.now(), true);
     const owner = Symbol();
     active.set(key, owner);
     // Safe to call repeatedly: it never removes a newer request's entry.
     release = () => { if (active.get(key) === owner) active.delete(key); };
+
+    const found = sources ? await retrieve(sources, request.signal) : undefined;
+    const snapshot = found?.map(({ abstract, ...source }) => source);
+    // Without any abstract there is nothing to synthesise, so no AI request is made.
+    if (found && !found.some(s => s.abstract)) return ndjson(mode, async send => {
+      send({ type: "sources", sources: snapshot });
+      send({ type: "delta", text: `No usable abstract is available from the selected records, so no synthesis was generated. Records: ${found.map(s => (citable(s) ? `[${s.id}]` : `${s.id} (${s.coverage})`)).join(", ")}. Retracted and related-version records are never used as evidence.` });
+      send({ type: "done", finish: "stop" });
+      release();
+    }, release);
+    const block_ = found && evidenceBlock(found);
+    let context = first;
+    if (block_) {
+      try { context = fit(system, messages, budget - estimate(block_)); }
+      catch { throw new AIError("too_large", 413, "Your question and the selected sources exceed the context limit. Remove a source or shorten the question; nothing was cut."); }
+      context.splice(context.length - 1, 0, { role: "user", content: block_ });
+    }
+    request.signal.throwIfAborted();
+    reserve(tokens(context));
 
     const stop = new AbortController();
     const timeout = AbortSignal.timeout(num("AI_TIMEOUT_MS", 60_000, 120_000));
@@ -78,6 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     const done = release;
     return ndjson(mode, async send => {
       try {
+        if (snapshot) send({ type: "sources", sources: snapshot });
         while (!next.done) {
           const { text, finish } = next.value;
           if (finish) { send({ type: "done", finish, truncated: finish === "length" }); break; }

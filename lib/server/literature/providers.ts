@@ -79,7 +79,7 @@ export function fromCrossref(w: any): Paper | null {
     authors: list(w?.author).map(a => text([a?.given, a?.family].filter(Boolean).join(" ") || a?.name)).filter(Boolean) as string[],
     year: num(w?.issued?.["date-parts"]?.[0]?.[0]), venue: text(list(w?.["container-title"])[0]), type: text(w?.type),
     citations: num(w?.["is-referenced-by-count"]), publisher: text(w?.publisher),
-    notices: list(w?.["updated-by"]).map(u => text(u?.type)).filter(t => t && /retract|correct|withdraw|concern/i.test(t)) as string[] });
+    notices: list(w?.["updated-by"]).map(u => text(u?.type)).filter(t => t && /retract|correct|withdraw|concern|remov/i.test(t)) as string[] });
   return p.title || p.doi ? p : null;
 }
 export function fromOpenAlex(w: any): Paper | null {
@@ -141,3 +141,12 @@ export const openalex: Provider = {
     return found.find(p => p.doi === doi) ?? found[0] ?? null;
   },
 };
+
+export async function openAlexWork(ref: string, signal: AbortSignal) {
+  if (!process.env.OPENALEX_API_KEY) return null;
+  const url = new URL(`https://api.openalex.org/works/${ref.startsWith("W") ? ref : `doi:${encodeURIComponent(ref)}`}`);
+  const data = await get("OpenAlex", url, signal, d => typeof d?.id === "string", { authorization: `Bearer ${process.env.OPENALEX_API_KEY}` });
+  if (!data) return null;
+  const { rebuildAbstract } = await import("./evidence");
+  return { id: data.id as string, paper: fromOpenAlex(data), abstract: rebuildAbstract(data.abstract_inverted_index) };
+}
