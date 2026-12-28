@@ -1,4 +1,4 @@
-export type Msg = { role: "user" | "assistant"; text: string; error?: boolean; mock?: boolean; truncated?: boolean; notice?: string; sources?: { title: string; url: string }[] };
+export type Msg = { role: "user" | "assistant"; text: string; error?: boolean; mock?: boolean; truncated?: boolean; notice?: string; sources?: import("./evidence").Source[]; refs?: string[] };
 export type Chat = { id: number; title: string; messages: Msg[] };
 export const starters = ["Teach me the fundamentals of research", "Help me identify a research problem",
   "Guide me through a literature review", "Help me develop a research methodology"];

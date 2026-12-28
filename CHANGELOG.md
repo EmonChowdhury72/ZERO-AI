@@ -1,3 +1,15 @@
+# 0.3.2 (revised)
+- Contiguous-only abstracts, exact work ID matching, evidence context isolation, strict source snapshots, retracted records excluded, duplicate and quota checks before retrieval.
+
+# 0.3.2
+- Evidence Mode: up to three records, server-retrieved abstracts, source identifiers with citation checks, saved source snapshots.
+
+# 0.3.1 (revised)
+- Field-level metadata merging, related-version and malformed DOI outcomes, stable BibTeX keys, daily OpenAlex limit, Crossref queue, stale-result handling.
+
+# 0.3.1
+- Literature search and DOI lookup (Crossref, OpenAlex), saved records in Library, citation copy, BibTeX and RIS export.
+
 # 0.3.0
 - Review fixes: 4,000-character validation with counter, persistent truncated status, strict stream event checks, cooldown-disabled controls, mode kept in step with the server.
 - The interface uses /api/chat: streaming, Stop, Retry, Regenerate, partial and truncated notices, cooldowns, mode label and disclosure.

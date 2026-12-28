@@ -192,3 +192,6 @@ test("mode and disclosure follow the server response", async () => {
   assert.deepEqual(seen, ["live"]); assert.equal(toMode("bad"), "unknown");
   assert.match(disclosure("unknown"), /may be sent to Groq/); assert.match(disclosure("mock"), /Do not submit/);
 });
+
+await import("./literature.test.mjs");
+await import("./evidence.test.mjs");
