@@ -5,11 +5,13 @@ import Sidebar from "@/components/Sidebar";
 import Composer from "@/components/Composer";
 import Message from "@/components/Message";
 import Roadmap from "@/components/Roadmap";
+import Literature from "@/components/Literature";
 import Panel from "@/components/Panel";
 import { Msg, stages, starters } from "@/lib/mock";
 import { useStore } from "@/lib/store";
 import { Mode, ask, canSubmit, disclosure, settle, toMode } from "@/lib/ai";
-import { Drafts, blank, draftKey, dropDraft, editDraft, isInterrupted, newSession } from "@/lib/data";
+import { paperKey } from "@/lib/literature";
+import { Drafts, blank, savePaper, draftKey, dropDraft, editDraft, isInterrupted, newSession } from "@/lib/data";
 
 export default function Page() {
   const [open, setOpen] = useState(true);
@@ -143,7 +145,7 @@ export default function Page() {
           ) : (
             <section className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto p-6">
               <h1 className="mb-4 font-display text-2xl">{view}</h1>
-              <Panel view={view} data={data} setData={setData} onDelete={remove} onOpen={c => { setId(c); go("Research Assistant"); }} />
+              {view === "Literature Search" ? <Literature saved={data.library.map(x => (x.paper ? paperKey(x.paper) : null))} onSave={p => setData(d => savePaper(d, p))} /> : <Panel view={view} data={data} setData={setData} onDelete={remove} onOpen={c => { setId(c); go("Research Assistant"); }} />}
             </section>
           )}
         </main>

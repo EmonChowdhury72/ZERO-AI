@@ -4,6 +4,7 @@ import { groq } from "../../../lib/server/ai/groq";
 import { AIError, type Chunk } from "../../../lib/server/ai/provider";
 import { block, maxConcurrent, reserve } from "../../../lib/server/ai/quota";
 import { systemPrompt } from "../../../lib/server/ai/system-prompt";
+import { guard } from "../../../lib/server/guard";
 import { validate } from "../../../lib/server/ai/validation";
 
 export const runtime = "nodejs";
@@ -16,13 +17,6 @@ const fail = (e: AIError) => Response.json({ type: "error", code: e.code, messag
 const safe = (e: unknown, timedOut: boolean) => timedOut ? new AIError("timeout", 504, "The AI request timed out.")
   : e instanceof AIError ? e : new AIError("unavailable", 502, "Could not reach the AI provider.");
 
-const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
-function guard(request: Request) {
-  const host = request.headers.get("host") ?? "", origin = request.headers.get("origin");
-  const sameOrigin = origin === null || origin === `http://${host}` || origin === `https://${host}`;
-  if (!LOCAL.includes(host.replace(/:\d+$/, "")) || !sameOrigin || request.headers.get("sec-fetch-site") === "cross-site")
-    throw new AIError("forbidden", 403, "The AI endpoint accepts requests from this computer's app only.");
-}
 async function readLimited(request: Request, max = 100_000) {
   const large = new AIError("too_large", 413, "The request is too large.");
   if (Number(request.headers.get("content-length")) > max) throw large;

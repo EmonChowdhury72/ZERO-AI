@@ -1,3 +1,4 @@
+import PaperCard from "./PaperCard";
 import type { Data } from "@/lib/data";
 import { removeProject, rename } from "@/lib/data";
 type P = { view: string; data: Data; setData(f: (d: Data) => Data): void; onOpen(id: number): void; onDelete(id: number): void };
@@ -22,9 +23,9 @@ export default function Panel({ view, data, setData, onOpen, onDelete }: P) {
     }}><input name="t" aria-label={`New ${view} entry`} placeholder={key === "projects" ? "Project name" : "Your reference or note (unverified)"} className="min-w-0 flex-1 rounded border border-muted bg-white p-2" /><button className="btn border border-line">Add</button></form>}
     {!data[key].length && <p className="font-serif text-muted">Nothing here yet.</p>}
     <ul>{data[key].map(x => <li key={x.id} className="flex flex-wrap items-center gap-1 border-b border-line py-1">
-      {key === "chats" ? <button className="btn min-w-0 flex-1 text-left" onClick={() => onOpen(x.id)}>{x.title}</button> : <span className="min-w-0 flex-1 break-words">{x.title}</span>}
-      {key === "chats" && <select aria-label={`Project for ${x.title}`} className="max-w-32 bg-transparent text-sm" value={data.chats.find(c => c.id === x.id)?.projectId ?? ""}
-        onChange={e => setData(d => ({ ...d, chats: d.chats.map(c => (c.id === x.id ? { ...c, projectId: Number(e.target.value) || undefined } : c)) }))}>
+      {key === "chats" ? <button className="btn min-w-0 flex-1 text-left" onClick={() => onOpen(x.id)}>{x.title}</button> : <div className="min-w-0 flex-1 basis-full break-words">{x.title}{data.library.find(l => l.id === x.id)?.paper && <PaperCard p={data.library.find(l => l.id === x.id)!.paper!} />}</div>}
+      {key !== "projects" && <select aria-label={`Project for ${x.title}`} className="max-w-32 bg-transparent text-sm" value={[...data.chats, ...data.library].find(c => c.id === x.id)?.projectId ?? ""}
+        onChange={e => setData(d => ({ ...d, [key]: d[key].map(c => (c.id === x.id ? { ...c, projectId: Number(e.target.value) || undefined } : c)) }))}>
         <option value="">No project</option>{data.projects.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select>}
       <button className="btn" onClick={() => edit(x.id, x.title)}>Rename</button><button className="btn" onClick={() => remove(x.id)}>Delete</button>
     </li>)}</ul>

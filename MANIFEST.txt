@@ -1,17 +1,21 @@
-# Changed files (v0.3.0, apply over Part 1)
+# Changed and new files (v0.3.1, apply over v0.3.0)
 app/page.tsx
 app/api/chat/route.ts
-app/globals.css
-components/Message.tsx
-components/Composer.tsx
-lib/ai.ts
-lib/mock.ts
+app/api/literature/route.ts
+components/Literature.tsx
+components/PaperCard.tsx
+components/Panel.tsx
+components/Sidebar.tsx
 lib/data.ts
-lib/remark-br.ts
-lib/server/ai/system-prompt.ts
+lib/literature.ts
+lib/server/guard.ts
+lib/server/literature/providers.ts
 tests/chat.test.mjs
+tests/literature.test.mjs
+.env.example
 README.md
 CHANGELOG.md
 VERIFICATION.md
+docs/LITERATURE.md
 docs/PHASE-3.md
 MANIFEST.txt

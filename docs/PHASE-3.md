@@ -56,3 +56,6 @@ Stream and Stop; Regenerate and Retry; two chats at once; reload mid-answer then
 - Using two tabs can overwrite saved history.
 - The cooldown is not kept across a reload; the server still enforces it.
 - Messages over 4,000 and answers over 12,000 characters are left out of context.
+
+## v0.3.1: literature discovery
+See docs/LITERATURE.md for setup, behaviour, limitations and browser checks.
